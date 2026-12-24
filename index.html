@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>磁鐵內部的秘密：磁疇排列與斷裂實驗室</title>
+  <style>
+    /* =========================================
+       全域變數與高對比淺色實驗室風格
+       ========================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-panel: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --n-red: #e53935;
+      --n-red-dark: #c62828;
+      --s-blue: #1e88e5;
+      --s-blue-dark: #1565c0;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --warn: #ea580c;
+      --warn-hover: #c2410c;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* =========================================
+       頂部標題與即時儀表板
+       ========================================= */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      z-index: 10;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge {
+      display: inline-flex;
+      border-radius: 8px;
+      overflow: hidden;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+    }
+
+    .title-badge span {
+      padding: 4px 8px;
+    }
+
+    .title-badge .n-part { background: var(--n-red); }
+    .title-badge .s-part { background: var(--s-blue); }
+
+    h1 {
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .dashboard {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .strength-bar-wrap {
+      width: 110px;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .strength-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #1e88e5, #e53935);
+      border-radius: 999px;
+      transition: width 0.15s ease-out;
+    }
+
+    /* =========================================
+       主要實驗區佈局（畫布 + 右側控制面板）
+       ========================================= */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 460px;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-light);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .canvas-hint {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      min-height: 400px;
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+      touch-action: none; /* 防止觸控拖曳指北針時捲動頁面 */
+      cursor: default;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================
+       右側控制面板
+       ========================================= */
+    .control-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--border-light);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+
+    .btn-warn {
+      background: var(--warn);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
+    }
+    .btn-warn:hover:not(:disabled) { background: var(--warn-hover); }
+
+    .btn-heat {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 2px solid #fb923c;
+    }
+    .btn-heat:hover:not(:disabled) { background: #ffedd5; }
+    .btn-heat.active {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger-hover);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+      animation: pulseHeat 1.2s infinite;
+    }
+
+    @keyframes pulseHeat {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.12); }
+    }
+
+    .btn-break {
+      background: #4f46e5;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    }
+    .btn-break:hover:not(:disabled) { background: #4338ca; }
+
+    .btn-outline {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: #e2e8f0; }
+
+    /* 開關與滑桿 */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-group {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* =========================================
+       底部科學現象觀察欄
+       ========================================= */
+    footer {
+      padding: 0 20px 18px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .observation-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .obs-tag {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    .obs-text {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    /* =========================================
+       響應式調整（平板與手機）
+       ========================================= */
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+      .canvas-card {
+        min-height: 400px;
+      }
+      .control-panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      footer {
+        padding: 0 12px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部標題與即時儀表板 -->
+  <header>
+    <div class="title-group">
+      <div class="title-badge" aria-hidden="true">
+        <span class="n-part">N</span>
+        <span class="s-part">S</span>
+      </div>
+      <h1>磁鐵內部的秘密：磁疇排列與斷裂實驗室</h1>
+    </div>
+
+    <div class="dashboard" aria-label="即時實驗數據">
+      <div class="stat-box">
+        <span class="stat-label">排列整齊度</span>
+        <span class="stat-value" id="alignmentVal">100%</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">磁力強度</span>
+        <div class="strength-bar-wrap">
+          <div class="strength-bar-fill" id="strengthBar"></div>
+        </div>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">磁鐵數量</span>
+        <span class="stat-value" id="pieceCountVal">1 塊</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">兩端吸附迴紋針</span>
+        <span class="stat-value" id="clipCountVal">12 根</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要實驗區 -->
+  <main>
+    <!-- 左側互動畫布 -->
+    <section class="canvas-card">
+      <div class="canvas-toolbar">
+        <div class="canvas-hint">
+          <span>🧭 提示：可用滑鼠或手指拖曳畫布上的「指北針」到磁極兩端與折斷縫隙處測試</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="dot" style="background: var(--n-red);"></span>N 極（紅）</span>
+          <span class="legend-item"><span class="dot" style="background: var(--s-blue);"></span>S 極（藍）</span>
+        </div>
+      </div>
+      <div class="canvas-container" id="canvasContainer">
+        <canvas id="simCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- 右側控制面板 -->
+    <aside class="control-panel">
+      <!-- 磁化與消磁實驗 -->
+      <div class="panel-section">
+        <div class="panel-title">磁疇排列與消磁實驗</div>
+        <div class="btn-grid">
+          <button type="button" class="btn-success" id="btnMagnetize">
+            ✨ 重新磁化（整齊排列）
+          </button>
+          <button type="button" class="btn-warn" id="btnDrop">
+            💥 模擬摔落（撞擊）
+          </button>
+          <button type="button" class="btn-heat" id="btnHeat">
+            🔥 模擬加熱（酒精燈：關閉）
+          </button>
+        </div>
+      </div>
+
+      <!-- 斷裂實驗 -->
+      <div class="panel-section">
+        <div class="panel-title">磁鐵斷裂實驗（觀察新磁極）</div>
+        <div class="btn-grid-2">
+          <button type="button" class="btn-break" id="btnBreak">
+            ✂️ 折斷磁鐵
+          </button>
+          <button type="button" class="btn-outline" id="btnRestore" disabled>
+            🔄 復原完整磁鐵
+          </button>
+        </div>
+      </div>
+
+      <!-- 顯示與透視選項 -->
+      <div class="panel-section">
+        <div class="panel-title">觀察工具與透視設定</div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>視野縮放（縮小看完整磁力線）</span>
+            <span id="zoomVal">72%</span>
+          </div>
+          <input type="range" id="viewZoom" min="50" max="110" value="72">
+        </div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>外殼透明度</span>
+            <span id="opacityVal">35%</span>
+          </div>
+          <input type="range" id="shellOpacity" min="0" max="100" value="35">
+        </div>
+        <label class="toggle-row">
+          <span>顯示磁力線</span>
+          <input type="checkbox" id="chkFieldLines" checked>
+        </label>
+        <label class="toggle-row">
+          <span>磁力線流動動畫（N → S）</span>
+          <input type="checkbox" id="chkFieldFlow" checked>
+        </label>
+        <label class="toggle-row">
+          <span>顯示迴紋針測試</span>
+          <input type="checkbox" id="chkPaperclips" checked>
+        </label>
+        <label class="toggle-row">
+          <span>顯示指北針</span>
+          <input type="checkbox" id="chkCompass" checked>
+        </label>
+        <label class="toggle-row">
+          <span>顯示內部磁疇</span>
+          <input type="checkbox" id="chkDomains" checked>
+        </label>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 底部科學現象觀察欄 -->
+  <footer>
+    <div class="observation-bar" role="status" aria-live="polite">
+      <span class="obs-tag">科學現象觀察</span>
+      <p class="obs-text" id="observationText">
+        目前磁鐵內部的 24 顆小磁鐵（磁疇）朝同一方向整齊排列，磁力線由 N 極（紅）射出、繞行上下兩側回到 S 極（藍），迴紋針則集中吸附在磁力最強的 N、S 兩端。
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 磁鐵內部的秘密：磁疇排列與斷裂實驗室
+     * 單檔零外部依賴 HTML5 Canvas 物理模擬器
+     */
+    (function () {
+      'use strict';
+
+      // =========================================
+      // DOM 元素參照
+      // =========================================
+      const container = document.getElementById('canvasContainer');
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const alignmentVal = document.getElementById('alignmentVal');
+      const strengthBar = document.getElementById('strengthBar');
+      const pieceCountVal = document.getElementById('pieceCountVal');
+      const clipCountVal = document.getElementById('clipCountVal');
+      const observationText = document.getElementById('observationText');
+
+      const btnMagnetize = document.getElementById('btnMagnetize');
+      const btnDrop = document.getElementById('btnDrop');
+      const btnHeat = document.getElementById('btnHeat');
+      const btnBreak = document.getElementById('btnBreak');
+      const btnRestore = document.getElementById('btnRestore');
+
+      const viewZoomInput = document.getElementById('viewZoom');
+      const zoomVal = document.getElementById('zoomVal');
+      const shellOpacityInput = document.getElementById('shellOpacity');
+      const opacityVal = document.getElementById('opacityVal');
+      const chkFieldLines = document.getElementById('chkFieldLines');
+      const chkFieldFlow = document.getElementById('chkFieldFlow');
+      const chkPaperclips = document.getElementById('chkPaperclips');
+      const chkDomains = document.getElementById('chkDomains');
+      const chkCompass = document.getElementById('chkCompass');
+
+      // =========================================
+      // 模擬狀態常數與變數
+      // =========================================
+      const TOTAL_COLS = 8;
+      const TOTAL_ROWS = 3;
+      const ALIGNED_ANGLE = Math.PI; // 指向左側（N 極在左、S 極在右）
+
+      let width = 800;
+      let height = 450;
+      let dpr = window.devicePixelRatio || 1;
+
+      const state = {
+        splitLevel: 0, // 0: 1塊, 1: 2塊, 2: 4塊
+        isHeating: false,
+        heatGlow: 0, // 0 ~ 1
+        isMagnetizing: false,
+        magnetizeBeamX: -1, // 磁化掃描光束進度 (0 ~ 1, -1 表示未啟用)
+        viewZoom: 0.72, // 視野縮放比例（預設 72% 以直接看清完整閉合磁力線）
+        shellOpacity: 0.35,
+        showFieldLines: true,
+        showFieldFlow: true,
+        showPaperclips: true,
+        showDomains: true,
+        showCompass: true,
+
+        // 震動與衝擊波動畫
+        shakeTime: 0,
+        shockwaves: [],
+
+        // 折斷時的新磁極提示光暈計時器
+        poleHighlightTimer: 0,
+
+        // 整體排列整齊度 (0 ~ 1)
+        alignment: 1.0,
+        time: 0
+      };
+
+      // 磁鐵區塊陣列（隨折斷狀態更新目標位置並平滑移動）
+      let pieces = [];
+
+      // 24 顆內部小磁鐵（磁疇）
+      const domains = [];
+      for (let r = 0; r < TOTAL_ROWS; r++) {
+        for (let c = 0; c < TOTAL_COLS; c++) {
+          domains.push({
+            col: c,
+            row: r,
+            angle: ALIGNED_ANGLE,
+            targetAngle: ALIGNED_ANGLE,
+            jitter: 0
+          });
+        }
+      }
+
+      // 可拖曳指北針
+      const compass = {
+        x: 0,
+        y: 0,
+        radius: 30,
+        angle: 0, // 紅色 N 極指針角度
+        dragging: false,
+        pointerId: null,
+        initialized: false
+      };
+
+      // =========================================
+      // 兩端吸附迴紋針系統（N、S 兩極集中吸附，中間不吸）
+      // =========================================
+      const paperclips = [];
+
+      /**
+       * 依據目前磁鐵塊數建立對應的兩端迴紋針配置：
+       * - 1 塊：N 極 6 根、S 極 6 根（共 12 根，分層成串叢集）
+       * - 2 塊：每塊 N 極 3 根、S 極 3 根（共 12 根）
+       * - 4 塊：每塊 N 極 2 根、S 極 2 根（共 16 根）
+       */
+      function rebuildPaperclips(preserveFallState) {
+        const pieceCount = pieces.length || 1;
+        const perPole = pieceCount === 1 ? 6 : (pieceCount === 2 ? 3 : 2);
+        const clipScale = Math.max(0.62, state.viewZoom);
+
+        const oldClips = preserveFallState ? paperclips.slice() : [];
+        paperclips.length = 0;
+
+        let idx = 0;
+        for (let pIdx = 0; pIdx < pieceCount; pIdx++) {
+          const p = pieces[pIdx];
+          for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+            const poleSide = sideIdx === 0 ? 'N' : 'S';
+            const dir = poleSide === 'N' ? -1 : 1;
+
+            for (let k = 0; k < perPole; k++) {
+              // 分層（內層貼近磁極、外層串接在外側），外層門檻高（消磁時由外而內依序掉落）
+              const layer = Math.floor(k / 2); // 0, 1, 2
+              const rowInLayer = k % 2; // 0 (上), 1 (下)
+              const threshold = 0.22 + layer * 0.22 + rowInLayer * 0.08;
+
+              // 計算吸附在磁極端點的相對偏移（依視野縮放比例調整）
+              const spreadY = (perPole === 2
+                ? (k === 0 ? -14 : 14)
+                : (rowInLayer === 0 ? -16 - layer * 3 : 16 + layer * 3)) * clipScale;
+              const offsetX = dir * (13 + layer * 18) * clipScale;
+              const offsetY = spreadY + (layer % 2 === 1 ? 4 * clipScale : 0);
+              const restAngle = dir * (rowInLayer === 0 ? -0.26 : 0.26) + (layer * 0.08 * dir);
+
+              const prev = oldClips[idx];
+              const startX = prev ? prev.x : (p ? p.x + dir * (p.w / 2) + offsetX : width * 0.5);
+              const startY = prev ? prev.y : (p ? p.y + offsetY : height * 0.5);
+
+              paperclips.push({
+                pieceIndex: pIdx,
+                poleSide: poleSide,
+                offsetX: offsetX,
+                offsetY: offsetY,
+                restAngle: restAngle,
+                threshold: Math.min(0.88, threshold),
+                x: startX,
+                y: startY,
+                vx: prev ? prev.vx : 0,
+                vy: prev ? prev.vy : 0,
+                angle: prev ? prev.angle : restAngle,
+                attached: prev ? prev.attached : true
+              });
+              idx++;
+            }
+          }
+        }
+      }
+
+      // =========================================
+      // 磁鐵幾何配置與折斷計算
+      // =========================================
+      function getMagnetMetrics() {
+        const z = state.viewZoom;
+        const baseW = Math.min(width * 0.52, 400) * z;
+        const baseH = Math.min(height * 0.22, 98) * z;
+        const centerY = height * 0.49;
+        return { baseW, baseH, centerY };
+      }
+
+      function rebuildPieces(instant) {
+        const count = Math.pow(2, state.splitLevel); // 1, 2, 4
+        const colsPerPiece = TOTAL_COLS / count;
+        const { baseW, baseH, centerY } = getMagnetMetrics();
+
+        // 保留足夠縫隙讓學生觀察斷口磁力線、新磁極迴紋針並拖入指北針
+        const z = state.viewZoom;
+        const gap = state.splitLevel === 0
+          ? 0
+          : (state.splitLevel === 1 ? Math.min(110, width * 0.16) * z : Math.min(62, width * 0.095) * z);
+        const pieceW = baseW / count;
+        const totalSpan = count * pieceW + (count - 1) * gap;
+        const startX = (width - totalSpan) / 2;
+
+        const nextPieces = [];
+        for (let i = 0; i < count; i++) {
+          const tx = startX + i * (pieceW + gap) + pieceW / 2;
+          const ty = centerY;
+
+          // 若非瞬間建立，從原本對應的父區塊位置平滑展開
+          let startPosX = tx;
+          let startPosY = ty;
+          if (!instant && pieces.length > 0) {
+            const parentIdx = Math.min(pieces.length - 1, Math.floor((i * pieces.length) / count));
+            startPosX = pieces[parentIdx].x;
+            startPosY = pieces[parentIdx].y;
+          }
+
+          nextPieces.push({
+            index: i,
+            colStart: i * colsPerPiece,
+            colEnd: (i + 1) * colsPerPiece,
+            x: startPosX,
+            y: startPosY,
+            targetX: tx,
+            targetY: ty,
+            w: pieceW,
+            h: baseH,
+            alignment: 1.0
+          });
+        }
+        pieces = nextPieces;
+        rebuildPaperclips(!instant);
+      }
+
+      // =========================================
+      // 真實 2D 磁偶極子疊加向量場 B(x, y)
+      // =========================================
+      function computeMagneticField(px, py) {
+        let bx = 0;
+        let by = 0;
+
+        for (let i = 0; i < pieces.length; i++) {
+          const p = pieces[i];
+          const strength = p.alignment * (p.w / 120);
+          if (strength < 0.01) continue;
+
+          // 每塊磁鐵左端為正磁荷 N 極 (+q)，右端為負磁荷 S 極 (-q)
+          const poleOffset = p.w * 0.44;
+          const nx = p.x - poleOffset;
+          const ny = p.y;
+          const sx = p.x + poleOffset;
+          const sy = p.y;
+
+          const soft = 180; // 軟化半徑避免奇異點
+
+          // +q (N 極：磁力線向外射出)
+          let dx = px - nx;
+          let dy = py - ny;
+          let r2 = dx * dx + dy * dy + soft;
+          let r3 = r2 * Math.sqrt(r2);
+          bx += (strength * dx) / r3;
+          by += (strength * dy) / r3;
+
+          // -q (S 極：磁力線向內匯入)
+          dx = px - sx;
+          dy = py - sy;
+          r2 = dx * dx + dy * dy + soft;
+          r3 = r2 * Math.sqrt(r2);
+          bx -= (strength * dx) / r3;
+          by -= (strength * dy) / r3;
+        }
+
+        return { bx, by, mag: Math.hypot(bx, by) };
+      }
+
+      // 檢查某點是否在任何磁鐵內部
+      function isInsideAnyPiece(px, py, pad) {
+        for (let i = 0; i < pieces.length; i++) {
+          const p = pieces[i];
+          if (
+            px > p.x - p.w / 2 + pad &&
+            px < p.x + p.w / 2 - pad &&
+            py > p.y - p.h / 2 + pad &&
+            py < p.y + p.h / 2 - pad
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // =========================================
+      // 畫布尺寸自適應
+      // =========================================
+      function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        width = Math.max(320, rect.width);
+        height = Math.max(380, rect.height);
+        dpr = window.devicePixelRatio || 1;
+
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        rebuildPieces(true);
+
+        if (!compass.initialized) {
+          compass.x = width * 0.5;
+          compass.y = height * 0.14;
+          compass.initialized = true;
+        } else {
+          compass.x = Math.max(compass.radius + 8, Math.min(width - compass.radius - 8, compass.x));
+          compass.y = Math.max(compass.radius + 8, Math.min(height - compass.radius - 8, compass.y));
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // =========================================
+      // 使用者互動事件（按鈕與開關）
+      // =========================================
+      function updateObservation(msg) {
+        observationText.textContent = msg;
+      }
+
+      // 1. 重新磁化（整齊排列 + 掃描光束）
+      btnMagnetize.addEventListener('click', () => {
+        state.isHeating = false;
+        updateHeatButton();
+        state.isMagnetizing = true;
+        state.magnetizeBeamX = 0;
+        for (let i = 0; i < domains.length; i++) {
+          domains[i].targetAngle = ALIGNED_ANGLE;
+        }
+        updateObservation('重新磁化中！掃描磁場將所有內部小磁鐵重新朝同方向排整齊，上下對稱的磁力線恢復清晰，迴紋針也重新飛回吸附在 N、S 兩端。');
+      });
+
+      // 2. 模擬摔落（撞擊）
+      btnDrop.addEventListener('click', () => {
+        state.isHeating = false;
+        state.isMagnetizing = false;
+        updateHeatButton();
+
+        state.shakeTime = 0.48;
+        for (let pIdx = 0; pIdx < pieces.length; pIdx++) {
+          state.shockwaves.push({
+            x: pieces[pIdx].x,
+            y: pieces[pIdx].y,
+            r: 18,
+            alpha: 0.9
+          });
+        }
+
+        // 每次摔落都會將內部磁疇角度大幅打亂
+        for (let i = 0; i < domains.length; i++) {
+          const d = domains[i];
+          d.angle += (Math.random() - 0.5) * Math.PI * 1.45;
+          d.targetAngle = d.angle;
+        }
+
+        updateObservation('模擬摔落！劇烈撞擊讓磁鐵內部的小磁鐵（磁疇）排列被打亂、磁力互相抵銷，磁力線變淡，吸附在 N、S 兩端的迴紋針也因吸力不足而掉落。');
+      });
+
+      // 3. 模擬加熱（酒精燈切換）
+      function updateHeatButton() {
+        if (state.isHeating) {
+          btnHeat.classList.add('active');
+          btnHeat.textContent = '🔥 模擬加熱（酒精燈：燃燒中）';
+        } else {
+          btnHeat.classList.remove('active');
+          btnHeat.textContent = '🔥 模擬加熱（酒精燈：關閉）';
+        }
+      }
+
+      btnHeat.addEventListener('click', () => {
+        state.isHeating = !state.isHeating;
+        if (state.isHeating) {
+          state.isMagnetizing = false;
+          updateObservation('開啟酒精燈加熱！高溫讓內部小磁鐵劇烈熱振動而失去原本的整齊排列，磁力迅速減弱，兩端吸附的迴紋針也會隨之掉落。');
+        } else {
+          updateObservation('已關閉酒精燈。請觀察：即使冷卻下來，被打亂的小磁鐵也不會自動排好，必須重新磁化才能恢復原本的強磁力。');
+        }
+        updateHeatButton();
+      });
+
+      // 4. 一鍵折斷磁鐵（1 塊 -> 2 塊 -> 4 塊）
+      function updateSplitControls() {
+        const count = Math.pow(2, state.splitLevel);
+        pieceCountVal.textContent = count + ' 塊';
+        btnBreak.disabled = state.splitLevel >= 2;
+        btnRestore.disabled = state.splitLevel === 0;
+      }
+
+      btnBreak.addEventListener('click', () => {
+        if (state.splitLevel >= 2) return;
+        state.splitLevel++;
+        state.poleHighlightTimer = 3.5;
+        updateSplitControls();
+        rebuildPieces(false);
+
+        const count = Math.pow(2, state.splitLevel);
+        updateObservation(`磁鐵已折斷成 ${count} 塊！因為內部每一顆小磁鐵本身都有 N 與 S 兩極，斷裂只是讓原本在內部相連的介面露出來，新斷口立刻形成新的 N、S 極（不會出現單獨的磁單極），你可以把指北針拖進縫隙驗證！`);
+      });
+
+      // 5. 復原完整磁鐵
+      btnRestore.addEventListener('click', () => {
+        state.splitLevel = 0;
+        state.poleHighlightTimer = 0;
+        updateSplitControls();
+        rebuildPieces(false);
+        updateObservation('已復原為完整的 1 塊磁鐵。你可以試著調整「視野縮放」與「外殼透明度」，或是進行摔落與加熱實驗。');
+      });
+
+      // 6. 透視滑桿、視野縮放與顯示開關
+      viewZoomInput.addEventListener('input', () => {
+        const val = Number(viewZoomInput.value);
+        state.viewZoom = val / 100;
+        zoomVal.textContent = val + '%';
+        rebuildPieces(true);
+      });
+
+      shellOpacityInput.addEventListener('input', () => {
+        const val = Number(shellOpacityInput.value);
+        state.shellOpacity = val / 100;
+        opacityVal.textContent = val + '%';
+      });
+
+      chkFieldLines.addEventListener('change', () => {
+        state.showFieldLines = chkFieldLines.checked;
+      });
+
+      chkFieldFlow.addEventListener('change', () => {
+        state.showFieldFlow = chkFieldFlow.checked;
+      });
+
+      chkPaperclips.addEventListener('change', () => {
+        state.showPaperclips = chkPaperclips.checked;
+      });
+
+      chkDomains.addEventListener('change', () => {
+        state.showDomains = chkDomains.checked;
+      });
+
+      chkCompass.addEventListener('change', () => {
+        state.showCompass = chkCompass.checked;
+      });
+
+      // =========================================
+      // 指北針拖曳互動（同時支援滑鼠與觸控）
+      // =========================================
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.showCompass) return;
+        const pos = getPointerPos(e);
+        const dist = Math.hypot(pos.x - compass.x, pos.y - compass.y);
+        if (dist <= compass.radius + 14) {
+          compass.dragging = true;
+          compass.pointerId = e.pointerId;
+          canvas.setPointerCapture(e.pointerId);
+          container.style.cursor = 'grabbing';
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pos = getPointerPos(e);
+        if (compass.dragging && e.pointerId === compass.pointerId) {
+          compass.x = Math.max(compass.radius + 8, Math.min(width - compass.radius - 8, pos.x));
+          compass.y = Math.max(compass.radius + 8, Math.min(height - compass.radius - 8, pos.y));
+        } else if (state.showCompass) {
+          const dist = Math.hypot(pos.x - compass.x, pos.y - compass.y);
+          container.style.cursor = dist <= compass.radius + 10 ? 'grab' : 'default';
+        }
+      });
+
+      function endCompassDrag(e) {
+        if (compass.dragging && e.pointerId === compass.pointerId) {
+          compass.dragging = false;
+          compass.pointerId = null;
+          if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+            canvas.releasePointerCapture(e.pointerId);
+          }
+          container.style.cursor = 'default';
+        }
+      }
+
+      canvas.addEventListener('pointerup', endCompassDrag);
+      canvas.addEventListener('pointercancel', endCompassDrag);
+
+      // =========================================
+      // 物理與動畫狀態更新
+      // =========================================
+      let lastTime = performance.now();
+
+      function update(dt) {
+        state.time += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+        }
+
+        if (state.poleHighlightTimer > 0) {
+          state.poleHighlightTimer = Math.max(0, state.poleHighlightTimer - dt);
+        }
+
+        // 更新摔落衝擊波
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.r += 240 * dt;
+          sw.alpha -= 1.8 * dt;
+          if (sw.alpha <= 0) {
+            state.shockwaves.splice(i, 1);
+          }
+        }
+
+        // 加熱效果：增加熱光並持續打亂小磁鐵角度
+        if (state.isHeating) {
+          state.heatGlow = Math.min(1, state.heatGlow + dt * 1.4);
+          for (let i = 0; i < domains.length; i++) {
+            const d = domains[i];
+            d.jitter = (Math.random() - 0.5) * 0.45;
+            d.angle += (Math.random() - 0.5) * 5.2 * dt;
+            d.targetAngle = d.angle;
+          }
+        } else {
+          state.heatGlow = Math.max(0, state.heatGlow - dt * 1.5);
+          for (let i = 0; i < domains.length; i++) {
+            domains[i].jitter = 0;
+          }
+        }
+
+        // 磁化平滑動畫與掃描光束
+        if (state.magnetizeBeamX >= 0) {
+          state.magnetizeBeamX += dt * 1.35;
+          if (state.magnetizeBeamX > 1.15) {
+            state.magnetizeBeamX = -1;
+          }
+        }
+
+        if (state.isMagnetizing) {
+          let allClose = true;
+          for (let i = 0; i < domains.length; i++) {
+            const d = domains[i];
+            let diff = d.targetAngle - d.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            d.angle += diff * Math.min(1, dt * 8);
+            if (Math.abs(diff) > 0.015) allClose = false;
+          }
+          if (allClose) {
+            state.isMagnetizing = false;
+            for (let i = 0; i < domains.length; i++) {
+              domains[i].angle = ALIGNED_ANGLE;
+            }
+          }
+        }
+
+        // 更新每塊磁鐵平滑位置與排列整齊度（投影至 N 極朝左方向）
+        let totalAlign = 0;
+        for (let pIdx = 0; pIdx < pieces.length; pIdx++) {
+          const p = pieces[pIdx];
+          p.x += (p.targetX - p.x) * Math.min(1, dt * 9);
+          p.y += (p.targetY - p.y) * Math.min(1, dt * 9);
+
+          let sumProj = 0;
+          let countInPiece = 0;
+          for (let j = 0; j < domains.length; j++) {
+            const d = domains[j];
+            if (d.col >= p.colStart && d.col < p.colEnd) {
+              // ALIGNED_ANGLE = Math.PI，cos(angle - Math.PI) = -cos(angle)
+              sumProj += -Math.cos(d.angle);
+              countInPiece++;
+            }
+          }
+          p.alignment = countInPiece > 0 ? Math.max(0, Math.min(1, sumProj / countInPiece)) : 0;
+          totalAlign += p.alignment;
+        }
+
+        state.alignment = pieces.length > 0 ? totalAlign / pieces.length : 0;
+        const alignPct = Math.round(state.alignment * 100);
+        alignmentVal.textContent = alignPct + '%';
+        strengthBar.style.width = alignPct + '%';
+
+        // 更新指北針指針角度（跟隨所在位置的磁場方向）
+        if (state.showCompass) {
+          const field = computeMagneticField(compass.x, compass.y);
+          if (field.mag > 1e-7) {
+            const targetAng = Math.atan2(field.by, field.bx);
+            let diff = targetAng - compass.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            compass.angle += diff * Math.min(1, dt * 12);
+          }
+        }
+
+        // 更新兩端迴紋針物理（吸附於 N、S 兩極或重力掉落至實驗台面）
+        const floorY = height - 24;
+        let attachedCount = 0;
+
+        for (let i = 0; i < paperclips.length; i++) {
+          const clip = paperclips[i];
+          const p = pieces[clip.pieceIndex];
+          const localAlign = p ? p.alignment : state.alignment;
+          const shouldAttach = localAlign >= clip.threshold && !state.isHeating;
+
+          if (shouldAttach && p) {
+            // 吸附在磁鐵左側 N 極端面或右側 S 極端面（中間不吸）
+            const poleEdgeX = clip.poleSide === 'N' ? (p.x - p.w / 2) : (p.x + p.w / 2);
+            const targetX = poleEdgeX + clip.offsetX;
+            const targetY = p.y + clip.offsetY;
+
+            clip.x += (targetX - clip.x) * Math.min(1, dt * 11);
+            clip.y += (targetY - clip.y) * Math.min(1, dt * 11);
+            clip.vx = 0;
+            clip.vy = 0;
+            clip.angle += (clip.restAngle - clip.angle) * Math.min(1, dt * 10);
+            clip.attached = true;
+            attachedCount++;
+          } else {
+            // 失去磁力後向下掉落並碰撞實驗台面反彈靜止
+            if (clip.attached) {
+              clip.vx = (Math.random() - 0.5) * 45;
+              clip.vy = -25;
+            }
+            clip.attached = false;
+            clip.vy += 1080 * dt;
+            clip.x += clip.vx * dt;
+            clip.y += clip.vy * dt;
+            clip.vx *= 0.99;
+
+            if (clip.x < 24) { clip.x = 24; clip.vx = Math.abs(clip.vx) * 0.5; }
+            if (clip.x > width - 24) { clip.x = width - 24; clip.vx = -Math.abs(clip.vx) * 0.5; }
+
+            if (clip.y >= floorY) {
+              clip.y = floorY;
+              if (Math.abs(clip.vy) > 55) {
+                clip.vy = -clip.vy * 0.3;
+                clip.vx *= 0.72;
+              } else {
+                clip.vy = 0;
+                clip.vx *= 0.85;
+              }
+              clip.angle += (0 - clip.angle) * Math.min(1, dt * 8);
+            }
+          }
+        }
+
+        clipCountVal.textContent = (state.showPaperclips ? attachedCount : 0) + ' 根';
+      }
+
+      // =========================================
+      // 繪圖函式群：360° 完整對稱 RK4 磁力線（由 N 射出、回到 S）
+      // =========================================
+      function traceStreamline(startX, startY, dirSign, maxSteps, stepSize) {
+        const pts = [{ x: startX, y: startY }];
+        let x = startX;
+        let y = startY;
+
+        function getUnitB(px, py) {
+          const f = computeMagneticField(px, py);
+          if (f.mag < 1e-10) return null;
+          return { ux: (f.bx / f.mag) * dirSign, uy: (f.by / f.mag) * dirSign };
+        }
+
+        for (let s = 0; s < maxSteps; s++) {
+          const k1 = getUnitB(x, y);
+          if (!k1) break;
+
+          const k2 = getUnitB(x + 0.5 * stepSize * k1.ux, y + 0.5 * stepSize * k1.uy);
+          if (!k2) break;
+
+          const k3 = getUnitB(x + 0.5 * stepSize * k2.ux, y + 0.5 * stepSize * k2.uy);
+          if (!k3) break;
+
+          const k4 = getUnitB(x + stepSize * k3.ux, y + stepSize * k3.uy);
+          if (!k4) break;
+
+          const dx = (stepSize / 6) * (k1.ux + 2 * k2.ux + 2 * k3.ux + k4.ux);
+          const dy = (stepSize / 6) * (k1.uy + 2 * k2.uy + 2 * k3.uy + k4.uy);
+
+          x += dx;
+          y += dy;
+          pts.push({ x, y });
+
+          // 放寬畫布外緣追蹤範圍，確保外圈磁力線有機會完整繞回 S 極
+          if (x < -260 || x > width + 260 || y < -260 || y > height + 260) break;
+          if (s > 4 && isInsideAnyPiece(x, y, 2)) break;
+        }
+
+        // 若是從 S 極反向 (-1) 追蹤，反轉陣列讓所有點統一由 N 極流向 S 極 (+B 方向)
+        if (dirSign < 0) {
+          pts.reverse();
+        }
+        return pts;
+      }
+
+      /**
+       * 繪製由 N 極流向 S 極的磁力線（含 N→S 漸層色與動態流動箭頭）
+       */
+      function drawStreamlineWithArrows(pts, alpha) {
+        if (pts.length < 3) return;
+
+        // 計算累計弧長，供漸層定位與動態流動箭頭使用
+        const cumDist = new Array(pts.length);
+        cumDist[0] = 0;
+        for (let i = 1; i < pts.length; i++) {
+          cumDist[i] = cumDist[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        }
+        const totalLen = cumDist[pts.length - 1];
+        if (totalLen < 12) return;
+
+        // 建立從起點（靠近 N 極偏紅）到終點（靠近 S 極偏藍）的漸層線條
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        let strokeGrad = `rgba(30, 41, 59, ${alpha.toFixed(2)})`;
+        if (Math.hypot(last.x - first.x, last.y - first.y) > 8) {
+          const g = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+          g.addColorStop(0, `rgba(229, 57, 53, ${Math.min(0.9, alpha + 0.12).toFixed(2)})`);
+          g.addColorStop(0.5, `rgba(51, 65, 85, ${alpha.toFixed(2)})`);
+          g.addColorStop(1, `rgba(30, 136, 229, ${Math.min(0.9, alpha + 0.12).toFixed(2)})`);
+          strokeGrad = g;
+        }
+
+        ctx.strokeStyle = strokeGrad;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+
+        // 沿著弧長繪製由 N 指向 S 的方向箭頭（開啟流動動畫時會持續由 N 跑向 S）
+        const arrowSpacing = 68;
+        const flowSpeed = 52 * (0.35 + state.alignment * 0.65);
+        const phase = state.showFieldFlow ? (state.time * flowSpeed) % arrowSpacing : arrowSpacing * 0.45;
+
+        let nextTargetDist = phase;
+        if (nextTargetDist < 14) nextTargetDist += arrowSpacing;
+
+        let segIdx = 1;
+        while (nextTargetDist < totalLen - 10 && segIdx < pts.length) {
+          while (segIdx < pts.length && cumDist[segIdx] < nextTargetDist) {
+            segIdx++;
+          }
+          if (segIdx >= pts.length) break;
+
+          const d0 = cumDist[segIdx - 1];
+          const d1 = cumDist[segIdx];
+          const t = d1 > d0 ? (nextTargetDist - d0) / (d1 - d0) : 0;
+          const px = pts[segIdx - 1].x + (pts[segIdx].x - pts[segIdx - 1].x) * t;
+          const py = pts[segIdx - 1].y + (pts[segIdx].y - pts[segIdx - 1].y) * t;
+
+          if (px > 6 && px < width - 6 && py > 6 && py < height - 6) {
+            const ang = Math.atan2(pts[segIdx].y - pts[segIdx - 1].y, pts[segIdx].x - pts[segIdx - 1].x);
+            // 箭頭顏色隨進度從紅（N 出發）漸變到藍（進入 S）
+            const progress = nextTargetDist / totalLen;
+            const r = Math.round(229 + (30 - 229) * progress);
+            const gCol = Math.round(57 + (136 - 57) * progress);
+            const b = Math.round(53 + (229 - 53) * progress);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+            ctx.fillStyle = `rgba(${r}, ${gCol}, ${b}, ${Math.min(0.98, alpha + 0.25).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.moveTo(7.5, 0);
+            ctx.lineTo(-4.8, -4.4);
+            ctx.lineTo(-2.4, 0);
+            ctx.lineTo(-4.8, 4.4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          nextTargetDist += arrowSpacing;
+        }
+      }
+
+      function drawFieldLines() {
+        if (!state.showFieldLines || state.alignment < 0.05) return;
+
+        ctx.save();
+        const alpha = Math.min(0.78, state.alignment * 0.84);
+        ctx.lineWidth = 1.75;
+
+        // 提高步數讓遠距離的大迴路也能順利繞回 S 極
+        const maxSteps = Math.round(180 + state.alignment * 280);
+        const stepSize = 5.0;
+
+        for (let pIdx = 0; pIdx < pieces.length; pIdx++) {
+          const p = pieces[pIdx];
+          if (p.alignment < 0.05) continue;
+
+          const hw = p.w / 2;
+          const hh = p.h / 2;
+
+          // 1. 從 N 極端面與上下側對稱發射，形成多層完整由 N 射出並繞回 S 的閉合迴路
+          const nSeeds = [
+            { x: p.x - hw - 3, y: p.y },                  // 左端面中線（極軸射出）
+            { x: p.x - hw - 3, y: p.y - hh * 0.38 },      // 左端面上中（大迴路）
+            { x: p.x - hw - 3, y: p.y + hh * 0.38 },      // 左端面下中（大迴路）
+            { x: p.x - hw - 2, y: p.y - hh * 0.82 },      // N 極上角（中迴路）
+            { x: p.x - hw - 2, y: p.y + hh * 0.82 },      // N 極下角（中迴路）
+            { x: p.x - hw * 0.78, y: p.y - hh - 3 },      // N 極上方外緣（中內迴路）
+            { x: p.x - hw * 0.78, y: p.y + hh + 3 },      // N 極下方外緣（中內迴路）
+            { x: p.x - hw * 0.50, y: p.y - hh - 3 },      // 靠近中心上方（緊密內迴路）
+            { x: p.x - hw * 0.50, y: p.y + hh + 3 }       // 靠近中心下方（緊密內迴路）
+          ];
+
+          for (let k = 0; k < nSeeds.length; k++) {
+            const pts = traceStreamline(nSeeds[k].x, nSeeds[k].y, +1, maxSteps, stepSize);
+            drawStreamlineWithArrows(pts, alpha);
+          }
+
+          // 2. 從 S 極右端面反向補齊開放端線（確保右端也有對稱匯入 S 極的箭頭）
+          const sSeeds = [
+            { x: p.x + hw + 3, y: p.y },                  // 右端面中線（極軸匯入）
+            { x: p.x + hw + 3, y: p.y - hh * 0.38 },      // 右端面上中
+            { x: p.x + hw + 3, y: p.y + hh * 0.38 }       // 右端面下中
+          ];
+
+          for (let k = 0; k < sSeeds.length; k++) {
+            const pts = traceStreamline(sSeeds[k].x, sSeeds[k].y, -1, maxSteps, stepSize);
+            // 僅繪製未連回同一塊磁鐵 N 極的開放端線，避免與 nSeeds 閉合弧重複
+            const startPt = pts[0];
+            const startedNearLeftOfSame =
+              startPt.x < p.x &&
+              Math.abs(startPt.x - (p.x - hw)) < 18 &&
+              Math.abs(startPt.y - p.y) < hh + 16;
+            if (!startedNearLeftOfSame) {
+              drawStreamlineWithArrows(pts, alpha);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawAlcoholLamp() {
+        if (!state.isHeating && state.heatGlow <= 0.02) return;
+
+        const cx = width * 0.5;
+        const baseY = height - 18;
+        const { centerY, baseH } = getMagnetMetrics();
+        const flameBaseY = Math.max(centerY + baseH / 2 + 56, height * 0.72);
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, state.heatGlow * 1.4);
+
+        // 酒精燈瓶身
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - 28, flameBaseY + 12, 56, Math.max(26, baseY - flameBaseY - 12), 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // 燈芯座
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(cx - 10, flameBaseY + 2, 20, 12);
+
+        // 動態火焰
+        if (state.isHeating) {
+          const flicker = Math.sin(state.time * 24) * 4;
+          const flameH = 44 + Math.cos(state.time * 18) * 5;
+
+          // 外焰（橘紅）
+          const grad = ctx.createRadialGradient(cx, flameBaseY - 10, 4, cx, flameBaseY - 22, flameH);
+          grad.addColorStop(0, '#fef08a');
+          grad.addColorStop(0.5, '#f97316');
+          grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, flameBaseY + 2);
+          ctx.quadraticCurveTo(cx - 22, flameBaseY - flameH * 0.5, cx + flicker, flameBaseY - flameH);
+          ctx.quadraticCurveTo(cx + 22, flameBaseY - flameH * 0.5, cx + 16, flameBaseY + 2);
+          ctx.closePath();
+          ctx.fill();
+
+          // 內焰（亮黃）
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.moveTo(cx - 7, flameBaseY + 2);
+          ctx.quadraticCurveTo(cx - 8, flameBaseY - 14, cx + flicker * 0.4, flameBaseY - 24);
+          ctx.quadraticCurveTo(cx + 8, flameBaseY - 14, cx + 7, flameBaseY + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawMagnetPieces() {
+        const shakeX = state.shakeTime > 0 ? (Math.random() - 0.5) * 14 * (state.shakeTime / 0.48) : 0;
+        const shakeY = state.shakeTime > 0 ? (Math.random() - 0.5) * 14 * (state.shakeTime / 0.48) : 0;
+
+        for (let pIdx = 0; pIdx < pieces.length; pIdx++) {
+          const p = pieces[pIdx];
+          const px = p.x + shakeX;
+          const py = p.y + shakeY;
+          const left = px - p.w / 2;
+          const top = py - p.h / 2;
+
+          ctx.save();
+
+          // 磁鐵底部陰影
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+          ctx.shadowBlur = 14;
+          ctx.shadowOffsetY = 6;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(left, top, p.w, p.h, 10);
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          // 繪製內部背景格底
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.roundRect(left, top, p.w, p.h, 10);
+          ctx.fill();
+
+          // 1. 繪製內部小磁鐵（磁疇）
+          if (state.showDomains) {
+            const colsInPiece = p.colEnd - p.colStart;
+            const padX = 10;
+            const padY = 10;
+            const cellW = (p.w - padX * 2) / colsInPiece;
+            const cellH = (p.h - padY * 2) / TOTAL_ROWS;
+            const miniW = Math.min(cellW * 0.78, 36);
+            const miniH = Math.min(cellH * 0.62, 18);
+
+            for (let j = 0; j < domains.length; j++) {
+              const d = domains[j];
+              if (d.col < p.colStart || d.col >= p.colEnd) continue;
+
+              const localCol = d.col - p.colStart;
+              const cx = left + padX + (localCol + 0.5) * cellW;
+              const cy = top + padY + (d.row + 0.5) * cellH;
+
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(d.angle + d.jitter);
+
+              // 小磁鐵右半（指向 angle 正方向為 N 極紅色）
+              ctx.fillStyle = '#e53935';
+              ctx.fillRect(0, -miniH / 2, miniW / 2, miniH);
+
+              // 小磁鐵左半（指向 angle 反方向為 S 極藍色）
+              ctx.fillStyle = '#1e88e5';
+              ctx.fillRect(-miniW / 2, -miniH / 2, miniW / 2, miniH);
+
+              // 小磁鐵外框
+              ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(-miniW / 2, -miniH / 2, miniW, miniH);
+
+              // 白色方向箭頭（由 S 指向 N）
+              ctx.strokeStyle = '#ffffff';
+              ctx.fillStyle = '#ffffff';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(-miniW * 0.3, 0);
+              ctx.lineTo(miniW * 0.24, 0);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(miniW * 0.36, 0);
+              ctx.lineTo(miniW * 0.14, -miniH * 0.28);
+              ctx.lineTo(miniW * 0.14, miniH * 0.28);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.restore();
+            }
+          }
+
+          // 2. 繪製磁鐵半透明外殼（左側 N 極紅、右側 S 極藍）
+          if (state.shellOpacity > 0.01) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(left, top, p.w, p.h, 10);
+            ctx.clip();
+
+            ctx.globalAlpha = state.shellOpacity;
+            ctx.fillStyle = '#e53935';
+            ctx.fillRect(left, top, p.w / 2, p.h);
+
+            ctx.fillStyle = '#1e88e5';
+            ctx.fillRect(left + p.w / 2, top, p.w / 2, p.h);
+            ctx.restore();
+          }
+
+          // 3. 加熱時的微紅熱光
+          if (state.heatGlow > 0.02) {
+            ctx.save();
+            ctx.fillStyle = `rgba(239, 68, 68, ${(state.heatGlow * 0.28).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.roundRect(left, top, p.w, p.h, 10);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 4. 磁鐵外框線
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.roundRect(left, top, p.w, p.h, 10);
+          ctx.stroke();
+
+          // 5. 清楚標示每塊磁鐵的 N 極與 S 極徽章
+          const badgeY = top - 16;
+          drawPoleBadge(left + 16, badgeY, 'N', '#e53935', pIdx > 0 && state.poleHighlightTimer > 0);
+          drawPoleBadge(left + p.w - 16, badgeY, 'S', '#1e88e5', pIdx < pieces.length - 1 && state.poleHighlightTimer > 0);
+
+          ctx.restore();
+        }
+      }
+
+      function drawPoleBadge(x, y, label, color, highlight) {
+        ctx.save();
+        if (highlight) {
+          const pulse = 1 + Math.sin(state.time * 12) * 0.18;
+          ctx.beginPath();
+          ctx.arc(x, y, 16 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = color === '#e53935' ? 'rgba(229, 57, 53, 0.25)' : 'rgba(30, 136, 229, 0.25)';
+          ctx.fill();
+        }
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawPaperclips() {
+        // 繪製實驗台面底線
+        ctx.save();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(20, height - 16);
+        ctx.lineTo(width - 20, height - 16);
+        ctx.stroke();
+
+        if (!state.showPaperclips) {
+          ctx.restore();
+          return;
+        }
+
+        // 繪製金屬迴紋針（依視野縮放適度調整尺寸）
+        const clipScale = Math.max(0.68, state.viewZoom);
+        for (let i = 0; i < paperclips.length; i++) {
+          const c = paperclips[i];
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.angle);
+          ctx.scale(clipScale, clipScale);
+
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.roundRect(-11, -4.2, 22, 8.4, 4.2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(-6.5, -2, 13.5, 4, 2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawMagnetizeBeam() {
+        if (state.magnetizeBeamX < 0) return;
+        const bx = state.magnetizeBeamX * width;
+        ctx.save();
+        const grad = ctx.createLinearGradient(bx - 50, 0, bx + 50, 0);
+        grad.addColorStop(0, 'rgba(34, 197, 94, 0)');
+        grad.addColorStop(0.5, 'rgba(34, 197, 94, 0.28)');
+        grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(bx - 50, 0, 100, height);
+        ctx.restore();
+      }
+
+      function drawShockwaves() {
+        for (let i = 0; i < state.shockwaves.length; i++) {
+          const sw = state.shockwaves[i];
+          ctx.save();
+          ctx.strokeStyle = `rgba(234, 88, 12, ${sw.alpha.toFixed(2)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawCompass() {
+        if (!state.showCompass) return;
+
+        const { x, y, radius, angle } = compass;
+        ctx.save();
+        ctx.translate(x, y);
+
+        // 拖曳外圈光暈
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 4, 0, Math.PI * 2);
+        ctx.fillStyle = compass.dragging ? 'rgba(2, 132, 199, 0.22)' : 'rgba(15, 23, 42, 0.08)';
+        ctx.fill();
+
+        // 指北針外殼
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 刻度點
+        ctx.fillStyle = '#94a3b8';
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * (radius - 5), Math.sin(a) * (radius - 5), 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 旋轉指針
+        ctx.rotate(angle);
+
+        // 紅色 N 極針尖（指向磁場方向／被磁鐵 S 極吸引）
+        ctx.fillStyle = '#e53935';
+        ctx.beginPath();
+        ctx.moveTo(radius - 7, 0);
+        ctx.lineTo(0, -6);
+        ctx.lineTo(0, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // 淺灰/白色 S 極針尾
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-(radius - 7), 0);
+        ctx.lineTo(0, -6);
+        ctx.lineTo(0, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 中心軸點
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // =========================================
+      // 主動畫迴圈
+      // =========================================
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        update(dt);
+
+        // 清空畫布並依序繪製圖層
+        ctx.clearRect(0, 0, width, height);
+        drawFieldLines();
+        drawAlcoholLamp();
+        drawPaperclips();
+        drawMagnetPieces();
+        drawMagnetizeBeam();
+        drawShockwaves();
+        drawCompass();
+
+        requestAnimationFrame(loop);
+      }
+
+      // 啟動初始化
+      window.onload = function () {
+        resizeCanvas();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
